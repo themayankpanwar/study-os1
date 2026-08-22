@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>StudyOS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@0.383.0/dist/umd/lucide.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07070b;
+  --bg-elev:#0d0e14;
+  --surface:#12131b;
+  --border:rgba(255,255,255,.08);
+  --border-soft:rgba(255,255,255,.05);
+  --text:#eceef2;
+  --text-dim:#9096a6;
+  --text-faint:#5a6072;
+  --indigo:#6f6bf0;
+  --violet:#9d6bf0;
+  --amber:#f5a524;
+  --teal:#22c3a6;
+  --rose:#fb6f92;
+  --sky:#4fb5e8;
+}
+html[data-theme="light"]{
+  --bg:#f4f5f8;
+  --bg-elev:#ffffff;
+  --surface:#ffffff;
+  --border:rgba(15,17,25,.09);
+  --border-soft:rgba(15,17,25,.05);
+  --text:#181a22;
+  --text-dim:#565c6e;
+  --text-faint:#8b90a0;
+}
+html[data-theme="light"] .bg-mesh{opacity:.6;}
+html[data-theme="light"] .glass{background:linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.65)); box-shadow:0 1px 2px rgba(15,17,25,.04);}
+html[data-theme="light"] .noise{opacity:.015;}
+html[data-theme="light"] input,html[data-theme="light"] textarea,html[data-theme="light"] select{background:rgba(15,17,25,.03);}
+html[data-theme="light"] .checkbox{border-color:rgba(15,17,25,.25);}
+html[data-theme="light"] ::-webkit-scrollbar-thumb{background:rgba(15,17,25,.12);}
+*{box-sizing:border-box;}
+html,body{background:var(--bg);color:var(--text);}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+}
+.font-display{font-family:'Space Grotesk',sans-serif;}
+.font-mono{font-family:'JetBrains Mono',monospace;}
+
+/* background ambience */
+.bg-mesh{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 900px 500px at 12% -8%, rgba(111,107,240,.16), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 10%, rgba(34,195,166,.10), transparent 55%),
+    radial-gradient(ellipse 800px 600px at 50% 110%, rgba(157,107,240,.10), transparent 55%);
+}
+.noise{position:fixed;inset:0;z-index:0;opacity:.025;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* glass card */
+.glass{
+  background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--border);
+  border-radius:18px;
+}
+.glass-hover{transition:border-color .25s ease, transform .25s ease, background .25s ease, box-shadow .25s ease;}
+.glass-hover:hover{border-color:rgba(255,255,255,.16); transform:translateY(-3px); box-shadow:0 14px 34px -16px rgba(111,107,240,.35);}
+
+button{transition:transform .15s cubic-bezier(.34,1.56,.64,1), background .2s ease, opacity .2s ease, box-shadow .2s ease;}
+button:active{transform:scale(.95);}
+
+input,textarea,select{transition:border-color .2s ease, outline-offset .15s ease;}
+
+@keyframes staggerIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.stagger > *{opacity:0;animation:staggerIn .5s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--i,0) * 55ms);}
+
+@keyframes shimmer{0%,100%{opacity:1}50%{opacity:.55}}
+.shimmer-slow{animation:shimmer 3s ease-in-out infinite;}
+
+.grad-indigo{background:linear-gradient(135deg,var(--indigo),var(--violet));}
+.grad-teal{background:linear-gradient(135deg,#2fd9b8,var(--teal));}
+.grad-amber{background:linear-gradient(135deg,#ffc857,var(--amber));}
+.grad-rose{background:linear-gradient(135deg,#ff9fb4,var(--rose));}
+.text-grad{background:linear-gradient(135deg,var(--indigo),var(--sky) 60%,var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent;}
+
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2);}
+
+.skel{background:linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.09) 37%, rgba(255,255,255,.04) 63%);background-size:400% 100%;animation:skel 1.4s ease infinite;border-radius:12px;}
+@keyframes skel{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.animate-in{animation:fadeUp .45s cubic-bezier(.22,1,.36,1) both;}
+
+@keyframes popIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.animate-pop{animation:popIn .3s cubic-bezier(.22,1,.36,1) both;}
+
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(111,107,240,.35)}50%{box-shadow:0 0 0 8px rgba(111,107,240,0)}}
+.pulse-ring{animation:pulseGlow 2.2s ease infinite;}
+
+.progress-track{background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;}
+.progress-fill{border-radius:99px;transition:width .6s cubic-bezier(.22,1,.36,1);}
+
+.nav-item{position:relative;transition:background .2s ease,color .2s ease;}
+.nav-item::before{content:'';position:absolute;left:-1px;top:8px;bottom:8px;width:3px;border-radius:4px;background:linear-gradient(180deg,var(--indigo),var(--teal));opacity:0;transition:opacity .25s ease;}
+.nav-item.active{background:rgba(255,255,255,.06);color:var(--text);}
+.nav-item.active::before{opacity:1;}
+
+.chip{border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:.02em;}
+
+.confetti-piece{position:fixed;top:-10px;z-index:200;border-radius:2px;pointer-events:none;}
+@keyframes confettiFall{to{transform:translate(var(--sway,0),110vh) rotate(720deg);opacity:0;}}
+
+input,textarea,select{background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--text);}
+input::placeholder,textarea::placeholder{color:var(--text-faint);}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(111,107,240,.5);outline-offset:0;border-color:transparent;}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;}
+
+.checkbox{appearance:none;width:19px;height:19px;border-radius:6px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.03);cursor:pointer;display:inline-grid;place-content:center;flex-shrink:0;transition:all .15s ease;}
+.checkbox:checked{background:linear-gradient(135deg,var(--indigo),var(--teal));border-color:transparent;}
+.checkbox:checked::after{content:'';width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px);}
+
+.priority-high{color:var(--rose);}
+.danger-card{border-color:rgba(251,111,146,.22) !important;}
+.danger-btn{background:rgba(251,111,146,.12);color:var(--rose);}
+.danger-btn:hover{background:rgba(251,111,146,.22);}
+.priority-medium{color:var(--amber);}
+.priority-low{color:var(--teal);}
+
+::-moz-selection{background:rgba(111,107,240,.4);}
+::selection{background:rgba(111,107,240,.4);}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; transition-duration:.001ms !important;}
+}
+
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+.sidebar-collapsed .side-label{display:none;}
+.sidebar-collapsed{width:76px !important;}
+
+.drawer-open #drawer{transform:translateX(0);}
+.drawer-open #drawerOverlay{opacity:1;pointer-events:auto;}
+</style>
+</head>
+<body class="min-h-screen">
+<div class="bg-mesh"></div>
+<div class="noise"></div>
+
+<div id="toastHost" class="fixed bottom-20 md:bottom-6 right-4 z-[300] flex flex-col gap-2 items-end"></div>
+<div id="confettiHost"></div>
+
+<!-- ===== Command Palette ===== -->
+<div id="paletteOverlay" class="fixed inset-0 z-[250] bg-black/60 backdrop-blur-sm hidden items-start justify-center pt-24 px-4">
+  <div class="glass w-full max-w-lg animate-pop" style="background:rgba(15,16,23,.9)">
+    <div class="flex items-center gap-3 px-4 py-3 border-b border-white/5">
+      <i data-lucide="search" class="w-4 h-4 text-[--text-dim]"></i>
+      <input id="paletteInput" class="flex-1 bg-transparent border-0 outline-none text-sm py-1" placeholder="Search subjects, notes, tasks, goals… (Ctrl+K)" />
+      <kbd class="chip text-[10px] text-[--text-faint]">Esc</kbd>
+    </div>
+    <div id="paletteResults" class="max-h-80 overflow-y-auto p-2"></div>
+  </div>
+</div>
+
+<!-- ===== Mobile top bar ===== -->
+<header class="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 h-14 glass rounded-none border-x-0 border-t-0">
+  <button id="drawerBtn" class="p-2 -ml-2"><i data-lucide="menu" class="w-5 h-5"></i></button>
+  <div class="flex items-center gap-2">
+    <div class="w-6 h-6 rounded-lg grad-indigo flex items-center justify-center"><i data-lucide="terminal" class="w-3.5 h-3.5 text-white"></i></div>
+    <span class="font-display font-semibold text-sm tracking-tight">StudyOS</span>
+  </div>
+  <button id="paletteBtnMobile" class="p-2 -mr-2"><i data-lucide="search" class="w-5 h-5"></i></button>
+</header>
+
+<!-- ===== Mobile drawer ===== -->
+<div id="drawerOverlay" class="md:hidden fixed inset-0 bg-black/60 z-40 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+<aside id="drawer" class="md:hidden fixed top-0 left-0 bottom-0 w-72 z-50 glass rounded-none border-y-0 border-l-0 -translate-x-full transition-transform duration-300 p-4 flex flex-col">
+  <div class="flex items-center justify-between mb-6">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg grad-indigo flex items-center justify-center"><i data-lucide="terminal" class="w-4 h-4 text-white"></i></div>
+      <span class="font-display font-semibold tracking-tight">StudyOS</span>
+    </div>
+    <button id="drawerCloseBtn" class="p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+  </div>
+  <nav id="drawerNav" class="flex flex-col gap-1"></nav>
+</aside>
+
+<div class="flex">
+  <!-- ===== Desktop sidebar ===== -->
+  <aside id="sidebar" class="hidden md:flex flex-col sticky top-0 h-screen w-60 shrink-0 z-30 glass rounded-none border-y-0 border-l-0 px-3 py-4 transition-all duration-300">
+    <div class="flex items-center gap-2 px-2 mb-6">
+      <div class="w-8 h-8 rounded-lg grad-indigo flex items-center justify-center shrink-0"><i data-lucide="terminal" class="w-4 h-4 text-white"></i></div>
+      <span class="side-label font-display font-semibold tracking-tight text-[15px]">StudyOS</span>
+    </div>
+    <nav id="sideNav" class="flex flex-col gap-1 flex-1"></nav>
+    <div class="side-label px-2 pb-2">
+      <button id="paletteBtnDesktop" class="w-full flex items-center gap-2 text-xs text-[--text-faint] border border-white/5 rounded-lg px-3 py-2 hover:border-white/15 transition">
+        <i data-lucide="search" class="w-3.5 h-3.5"></i> Search <span class="ml-auto chip">Ctrl K</span>
+      </button>
+    </div>
+    <button id="collapseBtn" class="flex items-center gap-2 px-2 py-2 text-xs text-[--text-faint] hover:text-[--text] transition">
+      <i data-lucide="panel-left-close" class="w-4 h-4"></i> <span class="side-label">Collapse</span>
+    </button>
+  </aside>
+
+  <!-- ===== Main content ===== -->
+  <main class="flex-1 min-w-0 pb-24 md:pb-10 relative z-10">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 pt-5 md:pt-8">
+      <div id="pageHeader" class="mb-6"></div>
+      <div id="pages"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ===== Mobile bottom nav ===== -->
+<nav id="bottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 glass rounded-none border-x-0 border-b-0 flex items-center justify-around px-1 py-2"></nav>
+
+<script>
+/* ============================= StudyOS core ============================= */
+
+const STORAGE_KEY = 'studyos:state:v1';
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const todayStr = (d=new Date()) => { const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; };
+const addDays = (str, n) => { const d = new Date(str+'T00:00:00'); d.setDate(d.getDate()+n); return todayStr(d); };
+const fmtHours = (h) => (Math.round(h*10)/10).toString().replace(/\.0$/,'');
+const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+const escapeHtml = (s='') => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const QUOTES = [
+  "Discipline is choosing between what you want now and what you want most.",
+  "Small daily improvements lead to staggering long-term results.",
+  "The code you write today is the system you understand tomorrow.",
+  "Consistency beats intensity. Show up, every single day.",
+  "You don't have to be great to start, but you have to start to be great.",
+  "Debug your habits the way you debug your code — patiently, one line at a time.",
+  "Progress is invisible day to day and undeniable month to month.",
+  "Study like your future self is watching the commit history.",
+  "Master the fundamentals; the frameworks will follow.",
+  "Every expert was once a beginner who refused to give up.",
+  "Momentum is built in the boring, unglamorous reps.",
+  "Focus on being productive instead of busy."
+];
+
+function defaultState(){
+  return {
+    version: 1,
+    planner: { morning: [], afternoon: [], evening: [], night: [] },
+    subjects: [
+      { id: uid(), name: 'Python', hours: 0, notes: '', topics: [] },
+      { id: uid(), name: 'Java', hours: 0, notes: '', topics: [] },
+      { id: uid(), name: 'C Programming', hours: 0, notes: '', topics: [] },
+      { id: uid(), name: 'DBMS', hours: 0, notes: '', topics: [] },
+      { id: uid(), name: 'Operating System', hours: 0, notes: '', topics: [] },
+      { id: uid(), name: 'English', hours: 0, notes: '', topics: [] },
+    ],
+    roadmaps: [
+      { id: uid(), name: 'MERN Stack', modules: [] },
+      { id: uid(), name: 'Unity', modules: [] },
+      { id: uid(), name: 'Game Development', modules: [] },
+      { id: uid(), name: 'AI', modules: [] },
+      { id: uid(), name: 'Web Development', modules: [] },
+    ],
+    goals: { daily: [], weekly: [], monthly: [] },
+    notes: [
+      { id: uid(), title: 'Welcome to StudyOS', content: 'This is your personal study command center. Pin important notes, log topics as you finish them, and let the dashboard track your streak automatically.', category: 'General', date: todayStr(), pinned: true }
+    ],
+    timerHistory: {},   // { 'YYYY-MM-DD': minutes }
+    timerSessions: [],  // recent completed sessions [{date, minutes, kind}]
+    meta: { streak: 0, longestStreak: 0, lastActiveDate: null, confettiShownFor: null },
+    settings: { dailyTargetHours: 4, pomodoroWork: 25, pomodoroBreak: 5 }
+  };
+}
+
+let db = defaultState();
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 450);
+}
+async function saveState(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(db), false);
+  }catch(e){
+    console.error('StudyOS save failed', e);
+    toast('Could not save — check connection', 'error');
+  }
+}
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      const loaded = JSON.parse(res.value);
+      db = Object.assign(defaultState(), loaded);
+      // shallow-merge nested defaults for forward compatibility
+      const d = defaultState();
+      db.planner = Object.assign(d.planner, loaded.planner || {});
+      db.goals = Object.assign(d.goals, loaded.goals || {});
+      db.settings = Object.assign(d.settings, loaded.settings || {});
+      db.meta = Object.assign(d.meta, loaded.meta || {});
+      if(!Array.isArray(db.subjects) || !db.subjects.length) db.subjects = d.subjects;
+      if(!Array.isArray(db.roadmaps) || !db.roadmaps.length) db.roadmaps = d.roadmaps;
+      if(!Array.isArray(db.notes)) db.notes = d.notes;
+      if(typeof db.timerHistory !== 'object' || Array.isArray(db.timerHistory)) db.timerHistory = {};
+      if(!Array.isArray(db.timerSessions)) db.timerSessions = [];
+    }
+  }catch(e){
+    // no existing state yet — use defaults
+    db = defaultState();
+  }
+  updateStreak();
+}
+
+function updateStreak(){
+  const today = todayStr();
+  const hasToday = (db.timerHistory[today] || 0) > 0 || hasCompletedTaskOn(today);
+  // compute streak by walking backwards from today/yesterday
+  let streak = 0;
+  let cursor = hasToday ? today : addDays(today, -1);
+  while((db.timerHistory[cursor] || 0) > 0 || hasCompletedTaskOn(cursor)){
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+  if(!hasToday && streak === 0){
+    // check if yesterday had activity to preserve display honesty (streak resets to 0 if broken)
+  }
+  db.meta.streak = streak;
+  db.meta.longestStreak = Math.max(db.meta.longestStreak || 0, streak);
+}
+function hasCompletedTaskOn(dateStr){
+  // planner tasks don't carry dates in this model, so only timer sessions count toward streak precision beyond today
+  return false;
+}
+
+function toast(msg, kind='info'){
+  const host = document.getElementById('toastHost');
+  const el = document.createElement('div');
+  const colors = { info:'grad-indigo', success:'grad-teal', error:'grad-rose' };
+  el.className = 'animate-pop glass px-4 py-3 flex items-center gap-2 text-sm shadow-lg max-w-xs';
+  el.innerHTML = `<span class="w-2 h-2 rounded-full ${colors[kind]||colors.info} shrink-0"></span><span>${escapeHtml(msg)}</span>`;
+  host.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s ease, transform .3s ease'; el.style.opacity='0'; el.style.transform='translateX(20px)'; setTimeout(()=>el.remove(),300); }, 2600);
+}
+
+let undoStash = null;
+function stashUndo(kind, payload, restoreFn){
+  undoStash = { kind, payload, restoreFn, ts: Date.now() };
+  const host = document.getElementById('toastHost');
+  const el = document.createElement('div');
+  el.className = 'animate-pop glass px-4 py-3 flex items-center gap-3 text-sm shadow-lg';
+  el.innerHTML = `<span>Deleted</span><button class="text-[--indigo] font-medium underline underline-offset-2">Undo</button>`;
+  el.querySelector('button').onclick = () => { if(undoStash && undoStash.ts === el._ts){ restoreFn(); render(); } el.remove(); };
+  el._ts = undoStash.ts;
+  host.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s ease'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 4500);
+}
+
+function fireConfetti(){
+  const host = document.getElementById('confettiHost');
+  const colors = ['#6f6bf0','#22c3a6','#f5a524','#fb6f92','#4fb5e8'];
+  for(let i=0;i<70;i++){
+    const p = document.createElement('div');
+    const size = 5 + Math.random()*6;
+    const round = Math.random() > 0.6;
+    p.className = 'confetti-piece';
+    p.style.left = Math.random()*100+'vw';
+    p.style.width = size+'px';
+    p.style.height = round ? size+'px' : (size*0.4)+'px';
+    p.style.borderRadius = round ? '50%' : '2px';
+    p.style.background = colors[i%colors.length];
+    p.style.setProperty('--sway', (Math.random()*80-40)+'px');
+    p.style.transform = `rotate(${Math.random()*360}deg)`;
+    p.style.animation = `confettiFall ${2+Math.random()*1.5}s cubic-bezier(.35,.6,.4,1) forwards`;
+    p.style.animationDelay = (Math.random()*0.4)+'s';
+    host.appendChild(p);
+    setTimeout(()=>p.remove(), 4200);
+  }
+}
+
+function initIcons(){ if(window.lucide) window.lucide.createIcons(); }
+
+/* ============================= Navigation ============================= */
+const PAGES = [
+  { id:'dashboard', label:'Dashboard', ic
